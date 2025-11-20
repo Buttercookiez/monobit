@@ -1,0 +1,10 @@
+{
+  "appId": "com.koki.classicgame",
+  "appName": "PixelPlay",
+  "webDir": "classicgame",
+  "plugins": {
+    "SplashScreen": {
+      "launchAutoHide": false
+    }
+  }
+}

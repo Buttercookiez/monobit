@@ -1,0 +1,1815 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Beheading Quest: The Pixel Trials</title>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'JetBrains Mono', monospace;
+            background: #0a0a0a;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: #fff;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: 
+                radial-gradient(circle at 20% 80%, rgba(255,255,255,0.02) 0%, transparent 50%),
+                radial-gradient(circle at 80% 20%, rgba(255,255,255,0.02) 0%, transparent 50%);
+            pointer-events: none;
+            z-index: -1;
+        }
+
+        .scanlines {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: repeating-linear-gradient(
+                0deg,
+                transparent,
+                transparent 2px,
+                rgba(255,255,255,0.01) 2px,
+                rgba(255,255,255,0.01) 4px
+            );
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        /* New Start Screen Styles */
+        #startScreen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.95);
+            backdrop-filter: blur(10px);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            transition: opacity 0.3s ease;
+        }
+
+        #gameTitle {
+            font-size: 3rem;
+            font-weight: 300;
+            color: #fff;
+            margin-bottom: 2rem;
+            text-align: center;
+            letter-spacing: 0.5rem;
+            opacity: 0.9;
+            text-transform: uppercase;
+            font-family: 'Courier New', monospace;
+        }
+
+        #startBtn {
+            background: transparent;
+            color: #fff;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            padding: 1rem 2rem;
+            font-family: 'Courier New', monospace;
+            font-size: 1rem;
+            cursor: pointer;
+            text-transform: uppercase;
+            letter-spacing: 0.2rem;
+            transition: all 0.3s ease;
+            backdrop-filter: blur(10px);
+        }
+
+        #startBtn:hover {
+            background: rgba(255, 255, 255, 0.1);
+            border-color: rgba(255, 255, 255, 0.6);
+            transform: translateY(-2px);
+        }
+
+        #instructions {
+            margin-top: 2rem;
+            text-align: center;
+            font-size: 0.8rem;
+            color: rgba(255, 255, 255, 0.6);
+            line-height: 1.6;
+            font-weight: 300;
+            max-width: 400px;
+        }
+
+        .game-container {
+            background: #111;
+            border: 2px solid #333;
+            max-width: 700px;
+            width: 95%;
+            position: relative;
+            overflow: hidden;
+            display: none; /* Initially hidden */
+        }
+
+        .game-container::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(45deg, 
+                transparent 49%, 
+                rgba(255,255,255,0.03) 50%, 
+                transparent 51%
+            );
+            pointer-events: none;
+        }
+
+        .header {
+            background: #000;
+            border-bottom: 1px solid #333;
+            padding: 20px;
+            text-align: center;
+            position: relative;
+        }
+
+        .header::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, #fff, transparent);
+            opacity: 0.3;
+        }
+
+        h1 {
+            font-size: 18px;
+            font-weight: 700;
+            letter-spacing: 2px;
+            margin-bottom: 8px;
+            color: #fff;
+            text-transform: uppercase;
+        }
+
+        .subtitle {
+            font-size: 10px;
+            color: #666;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+        }
+
+        .main-game {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0;
+            min-height: 400px;
+        }
+
+        .execution-area {
+            background: #000;
+            border-right: 1px solid #333;
+            padding: 30px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+        }
+
+        .execution-display {
+            width: 200px;
+            height: 250px;
+            position: relative;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 14px;
+            line-height: 1.2;
+            color: #fff;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+
+        #executionArt {
+            white-space: pre;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 14px;
+            line-height: 1.1;
+            color: #fff;
+            text-align: center;
+            letter-spacing: 0;
+        }
+
+        .scaffold {
+            position: absolute;
+            font-size: 16px;
+            color: #666;
+        }
+
+        .game-info {
+            padding: 30px;
+            background: #111;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .difficulty-bar {
+            display: flex;
+            gap: 1px;
+            margin-bottom: 20px;
+            background: #222;
+            border: 1px solid #333;
+        }
+
+        .diff-btn {
+            flex: 1;
+            background: #222;
+            border: none;
+            color: #666;
+            padding: 8px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 9px;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .diff-btn.active {
+            background: #fff;
+            color: #000;
+        }
+
+        .diff-btn:hover:not(.active) {
+            background: #333;
+            color: #fff;
+        }
+
+        .word-section {
+            margin-bottom: 25px;
+        }
+
+        .category-tag {
+            font-size: 9px;
+            color: #666;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 5px;
+        }
+        
+        .definition-tag {
+            font-size: 9px;
+            color: #999;
+            margin-bottom: 15px;
+            font-style: italic;
+        }
+
+        .word-display {
+            font-size: 28px;
+            font-weight: 700;
+            text-align: center;
+            letter-spacing: 8px;
+            color: #fff;
+            margin-bottom: 15px;
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 25px;
+            font-size: 10px;
+        }
+
+        .stat-item {
+            background: #000;
+            border: 1px solid #333;
+            padding: 10px;
+            text-align: center;
+        }
+
+        .stat-label {
+            color: #666;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 5px;
+        }
+
+        .stat-value {
+            color: #fff;
+            font-size: 14px;
+            font-weight: 700;
+        }
+
+        .wrong-letters {
+            background: #000;
+            border: 1px solid #333;
+            padding: 10px;
+            margin-bottom: 20px;
+            min-height: 40px;
+        }
+
+        .wrong-label {
+            font-size: 9px;
+            color: #666;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 8px;
+        }
+
+        .wrong-list {
+            font-size: 12px;
+            color: #fff;
+            letter-spacing: 2px;
+        }
+
+        .keyboard {
+            background: #000;
+            border-top: 1px solid #333;
+            padding: 25px;
+        }
+
+        .keyboard-grid {
+            display: grid;
+            grid-template-columns: repeat(10, 1fr);
+            gap: 3px;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        .key {
+            background: #222;
+            border: 1px solid #333;
+            color: #fff;
+            padding: 12px 0;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 11px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.15s;
+            text-align: center;
+            position: relative;
+        }
+
+        .key:hover:not(.used) {
+            background: #fff;
+            color: #000;
+            transform: translateY(-1px);
+        }
+
+        .key.used {
+            background: #111;
+            color: #444;
+            cursor: not-allowed;
+        }
+
+        .key.correct {
+            background: #fff;
+            color: #000;
+        }
+
+        .key.incorrect {
+            background: #333;
+            color: #666;
+        }
+
+        .controls {
+            background: #111;
+            border-top: 1px solid #333;
+            padding: 20px;
+            display: flex;
+            gap: 1px;
+        }
+
+        .ctrl-btn {
+            flex: 1;
+            background: #222;
+            border: 1px solid #333;
+            color: #fff;
+            padding: 12px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 9px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .ctrl-btn:hover {
+            background: #fff;
+            color: #000;
+        }
+
+        .message-bar {
+            background: #000;
+            border-top: 1px solid #333;
+            padding: 15px 25px;
+            text-align: center;
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            min-height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .win-message {
+            color: #fff;
+            animation: pulse 1s ease-in-out infinite;
+        }
+
+        .lose-message {
+            color: #666;
+            animation: flicker 0.5s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        @keyframes flicker {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+
+        .pixel-art {
+            image-rendering: pixelated;
+            image-rendering: -moz-crisp-edges;
+            image-rendering: crisp-edges;
+        }
+
+        .glitch {
+            animation: glitch 2s infinite;
+        }
+
+        @keyframes glitch {
+            0%, 100% { transform: translate(0); }
+            10% { transform: translate(-1px, -1px); }
+            20% { transform: translate(1px, 1px); }
+            30% { transform: translate(-1px, 1px); }
+            40% { transform: translate(1px, -1px); }
+            50% { transform: translate(-1px, -1px); }
+            60% { transform: translate(1px, 1px); }
+            70% { transform: translate(-1px, 1px); }
+            80% { transform: translate(1px, -1px); }
+            90% { transform: translate(-1px, -1px); }
+        }
+
+        @media (max-width: 768px) {
+            #gameTitle {
+                font-size: 2rem;
+                letter-spacing: 0.3rem;
+            }
+            
+            .main-game {
+                grid-template-columns: 1fr;
+            }
+            
+            .execution-area {
+                border-right: none;
+                border-bottom: 1px solid #333;
+                min-height: 200px;
+            }
+            
+            .execution-display {
+                width: 150px;
+                height: 180px;
+                font-size: 16px;
+            }
+            
+            .keyboard-grid {
+                grid-template-columns: repeat(7, 1fr);
+            }
+            
+            h1 {
+                font-size: 14px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Start Screen -->
+    <div id="startScreen">
+        <h1 id="gameTitle">BEHEADING QUEST</h1>
+        <button id="startBtn">Start</button>
+        <div id="instructions">
+            Guess letters to reveal the hidden word<br>
+            Wrong guesses bring the execution closer<br>
+            Save the prisoner before it's too late
+        </div>
+    </div>
+    
+    <div class="scanlines"></div>
+    
+    <div class="game-container" id="gameContainer">
+        <div class="header">
+            <h1>Beheading Quest</h1>
+            <div class="subtitle">The Pixel Trials</div>
+        </div>
+
+        <div class="difficulty-bar">
+            <button class="diff-btn active" data-difficulty="easy">Easy</button>
+            <button class="diff-btn" data-difficulty="medium">Medium</button>
+            <button class="diff-btn" data-difficulty="hard">Hard</button>
+        </div>
+
+        <div class="main-game">
+            <div class="execution-area">
+                <div class="execution-display pixel-art" id="executionDisplay">
+                    <div id="executionArt"></div>
+                </div>
+            </div>
+
+            <div class="game-info">
+                <div class="word-section">
+                    <div class="category-tag" id="categoryTag">Category: Animals</div>
+                    <div class="definition-tag" id="definitionTag"></div>
+                    <div class="word-display" id="wordDisplay">_ _ _ _ _</div>
+                </div>
+
+                <div class="stats">
+                    <div class="stat-item">
+                        <div class="stat-label">Wrong</div>
+                        <div class="stat-value" id="wrongCount">0</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-label">Remaining</div>
+                        <div class="stat-value" id="remainingCount">7</div>
+                    </div>
+                </div>
+
+                <div class="wrong-letters">
+                    <div class="wrong-label">Incorrect Letters</div>
+                    <div class="wrong-list" id="wrongLetters">—</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="keyboard">
+            <div class="keyboard-grid" id="keyboard"></div>
+        </div>
+
+        <div class="controls">
+            <button class="ctrl-btn" onclick="newGame()">New Game</button>
+            <button class="ctrl-btn" onclick="getHint()" id="hintBtn">Hint (3)</button>
+            <button class="ctrl-btn" onclick="toggleSound()" id="soundBtn">Sound: On</button>
+        </div>
+
+        <div class="message-bar" id="messageBar"></div>
+    </div>
+
+    <script>
+        const executionStages = [
+            `  +=========+
+  |         |
+  |          
+  |      O   
+  |     /|\\  
+  |     / \\  
+  |          
+==+==========`,
+            `  +=========+
+  |         |
+  |      ---
+  |      O   
+  |     /|\\  
+  |     / \\  
+  |          
+==+==========`,
+            `  +=========+
+  |         |
+  |     /---
+  |      O   
+  |     /|\\  
+  |     / \\  
+  |          
+==+==========`,
+            `  +=========+
+  |         |
+  |    /----
+  |      O   
+  |     /|\\  
+  |     / \\  
+  |          
+==+==========`,
+            `  +=========+
+  |         |
+  |   /-----
+  |      O   
+  |     /|\\  
+  |     / \\  
+  |          
+==+==========`,
+            `  +=========+
+  |         |
+  |  /------
+  |      O   
+  |     /|\\  
+  |     / \\  
+  |          
+==+==========`,
+            `  +=========+
+  |         |
+  | /-------
+  |      O   
+  |     /|\\  
+  |     / \\  
+  |          
+==+==========`,
+            `  +=========+
+  |         |
+  | \\-------
+  |      X   
+  |     /|\\  
+  |     / \\  
+  |      O  
+==+==========`
+        ];
+
+        const wordBanks = {
+            easy: {
+                animals: [
+                    {word: 'cake', definition: 'Sweet baked dessert'},
+                    {word: 'pizza', definition: 'Round baked dough with toppings'},
+                    {word: 'apple', definition: 'Common red or green fruit'},
+                    {word: 'bread', definition: 'Baked food made of flour'},
+                    {word: 'milk', definition: 'White liquid from cows'},
+                    {word: 'rice', definition: 'Staple grain food'},
+                    {word: 'meat', definition: 'Animal flesh as food'},
+                    {word: 'cheese', definition: 'Dairy product from milk'},
+                    {word: 'butter', definition: 'Dairy spread made from cream'},
+                    {word: 'egg', definition: 'Oval reproductive body'},
+                    {word: 'soup', definition: 'Liquid food with ingredients'},
+                    {word: 'noodles', definition: 'Thin strips of pasta'},
+                    {word: 'toast', definition: 'Sliced bread browned by heat'},
+                    {word: 'corn', definition: 'Yellow vegetable on cob'},
+                    {word: 'beef', definition: 'Meat from cattle'},
+                    {word: 'pork', definition: 'Meat from pigs'},
+                    {word: 'fish', definition: 'Aquatic animal with gills'},
+                    {word: 'chips', definition: 'Thin fried potato slices'},
+                    {word: 'cookie', definition: 'Sweet baked snack'},
+                    {word: 'icecream', definition: 'Frozen sweet dairy dessert'},
+                    {word: 'jam', definition: 'Sweet fruit preserve'},
+                    {word: 'yogurt', definition: 'Fermented milk product'},
+                    {word: 'banana', definition: 'Long curved yellow fruit'},
+                    {word: 'mango', definition: 'Tropical sweet fruit'},
+                    {word: 'orange', definition: 'Citrus fruit with segments'},
+                    {word: 'lemon', definition: 'Yellow sour citrus fruit'},
+                    {word: 'grapes', definition: 'Small sweet fruits in bunches'},
+                    {word: 'melon', definition: 'Large juicy fruit'},
+                    {word: 'berry', definition: 'Small pulpy fruit'},
+                    {word: 'donut', definition: 'Ring-shaped fried dough'},
+                    {word: 'burger', definition: 'Sandwich with meat patty'},
+                    {word: 'hotdog', definition: 'Sausage in a bun'},
+                    {word: 'steak', definition: 'Slice of quality meat'},
+                    {word: 'candy', definition: 'Sweet confectionery'},
+                    {word: 'sugar', definition: 'Sweet crystalline substance'},
+                    {word: 'salt', definition: 'White crystalline seasoning'},
+                    {word: 'pepper', definition: 'Spice from ground peppercorns'},
+                    {word: 'onion', definition: 'Bulb vegetable with layers'},
+                    {word: 'carrot', definition: 'Orange root vegetable'},
+                    {word: 'tomato', definition: 'Red juicy fruit used as vegetable'},
+                    {word: 'potato', definition: 'Starchy tuber vegetable'},
+                    {word: 'lettuce', definition: 'Leafy green vegetable'},
+                    {word: 'spinach', definition: 'Dark green leafy vegetable'},
+                    {word: 'broccoli', definition: 'Green vegetable with florets'},
+                    {word: 'ketchup', definition: 'Tomato-based condiment'},
+                    {word: 'mayo', definition: 'Creamy egg-based sauce'},
+                    {word: 'mustard', definition: 'Yellow condiment from seeds'},
+                    {word: 'peanut', definition: 'Edible legume in shell'},
+                    {word: 'walnut', definition: 'Edible seed with hard shell'},
+                    {word: 'almond', definition: 'Edible oval nut'},
+                    {word: 'hazelnut', definition: 'Round brown nut'},
+                    {word: 'breadstick', definition: 'Thin crispy bread'},
+                    {word: 'pickle', definition: 'Cucumber preserved in brine'},
+                    {word: 'olive', definition: 'Small bitter fruit from tree'},
+                    {word: 'sausage', definition: 'Seasoned ground meat in casing'},
+                    {word: 'lasagna', definition: 'Layered pasta dish'},
+                    {word: 'ramen', definition: 'Japanese noodle soup'},
+                    {word: 'taco', definition: 'Mexican folded tortilla'},
+                    {word: 'burrito', definition: 'Filled wrapped tortilla'},
+                    {word: 'salsa', definition: 'Spicy tomato sauce'},
+                    {word: 'nacho', definition: 'Tortilla chips with toppings'},
+                    {word: 'guacamole', definition: 'Avocado-based dip'},
+                    {word: 'salad', definition: 'Dish of mixed greens'},
+                    {word: 'pasta', definition: 'Italian noodle dish'},
+                    {word: 'spaghetti', definition: 'Long thin pasta'},
+                    {word: 'fajita', definition: 'Grilled meat with peppers'},
+                    {word: 'dimsum', definition: 'Chinese bite-sized dishes'},
+                    {word: 'dumpling', definition: 'Dough wrapped around filling'},
+                    {word: 'springroll', definition: 'Asian fried appetizer'},
+                    {word: 'sushi', definition: 'Japanese vinegared rice dish'},
+                    {word: 'riceball', definition: 'Japanese compressed rice'},
+                    {word: 'mochi', definition: 'Japanese rice cake'},
+                    {word: 'jelly', definition: 'Sweet fruit-flavored gel'},
+                    {word: 'pudding', definition: 'Sweet creamy dessert'},
+                    {word: 'brownie', definition: 'Dense chocolate square'},
+                    {word: 'cupcake', definition: 'Small individual cake'},
+                    {word: 'pancake', definition: 'Flat round breakfast cake'},
+                    {word: 'waffle', definition: 'Grid-patterned breakfast cake'},
+                    {word: 'honey', definition: 'Sweet viscous bee product'},
+                    {word: 'milkshake', definition: 'Blended milk drink'},
+                    {word: 'smoothie', definition: 'Blended fruit drink'},
+                    {word: 'water', definition: 'Clear liquid for drinking'},
+                    {word: 'juice', definition: 'Liquid from fruits'},
+                    {word: 'cola', definition: 'Carbonated soft drink'},
+                    {word: 'soda', definition: 'Carbonated sweet drink'},
+                    {word: 'tea', definition: 'Beverage from steeped leaves'},
+                    {word: 'coffee', definition: 'Brewed drink from beans'},
+                    {word: 'latte', definition: 'Coffee with steamed milk'},
+                    {word: 'espresso', definition: 'Strong concentrated coffee'},
+                    {word: 'cocoa', definition: 'Powder from cacao beans'},
+                    {word: 'cereal', definition: 'Breakfast food from grains'},
+                    {word: 'muffin', definition: 'Small sweet cake'},
+                    {word: 'gravy', definition: 'Sauce made from meat juices'},
+                    {word: 'eggs', definition: 'Oval reproductive bodies'},
+                    {word: 'tuna', definition: 'Saltwater fish for eating'},
+                    {word: 'lobster', definition: 'Large marine crustacean'},
+                    {word: 'clams', definition: 'Edible marine mollusks'},
+                    {word: 'spinach', definition: 'Dark green leafy vegetable'},
+                    {word: 'chili', definition: 'Spicy pepper or stew'},
+                    {word: 'toast', definition: 'Browned bread slices'}
+                ],
+                food: [
+                    {word: 'cake', definition: 'Sweet baked dessert'},
+                    {word: 'pizza', definition: 'Round baked dough with toppings'},
+                    {word: 'apple', definition: 'Common red or green fruit'},
+                    {word: 'bread', definition: 'Baked food made of flour'},
+                    {word: 'milk', definition: 'White liquid from cows'},
+                    {word: 'rice', definition: 'Staple grain food'},
+                    {word: 'meat', definition: 'Animal flesh as food'},
+                    {word: 'cheese', definition: 'Dairy product from milk'},
+                    {word: 'butter', definition: 'Dairy spread made from cream'},
+                    {word: 'egg', definition: 'Oval reproductive body'},
+                    {word: 'soup', definition: 'Liquid food with ingredients'},
+                    {word: 'noodles', definition: 'Thin strips of pasta'},
+                    {word: 'toast', definition: 'Sliced bread browned by heat'},
+                    {word: 'corn', definition: 'Yellow vegetable on cob'},
+                    {word: 'beef', definition: 'Meat from cattle'},
+                    {word: 'pork', definition: 'Meat from pigs'},
+                    {word: 'fish', definition: 'Aquatic animal with gills'},
+                    {word: 'chips', definition: 'Thin fried potato slices'},
+                    {word: 'cookie', definition: 'Sweet baked snack'},
+                    {word: 'icecream', definition: 'Frozen sweet dairy dessert'},
+                    {word: 'jam', definition: 'Sweet fruit preserve'},
+                    {word: 'yogurt', definition: 'Fermented milk product'},
+                    {word: 'banana', definition: 'Long curved yellow fruit'},
+                    {word: 'mango', definition: 'Tropical sweet fruit'},
+                    {word: 'orange', definition: 'Citrus fruit with segments'},
+                    {word: 'lemon', definition: 'Yellow sour citrus fruit'},
+                    {word: 'grapes', definition: 'Small sweet fruits in bunches'},
+                    {word: 'melon', definition: 'Large juicy fruit'},
+                    {word: 'berry', definition: 'Small pulpy fruit'},
+                    {word: 'donut', definition: 'Ring-shaped fried dough'},
+                    {word: 'burger', definition: 'Sandwich with meat patty'},
+                    {word: 'hotdog', definition: 'Sausage in a bun'},
+                    {word: 'steak', definition: 'Slice of quality meat'},
+                    {word: 'candy', definition: 'Sweet confectionery'},
+                    {word: 'sugar', definition: 'Sweet crystalline substance'},
+                    {word: 'salt', definition: 'White crystalline seasoning'},
+                    {word: 'pepper', definition: 'Spice from ground peppercorns'},
+                    {word: 'onion', definition: 'Bulb vegetable with layers'},
+                    {word: 'carrot', definition: 'Orange root vegetable'},
+                    {word: 'tomato', definition: 'Red juicy fruit used as vegetable'},
+                    {word: 'potato', definition: 'Starchy tuber vegetable'},
+                    {word: 'lettuce', definition: 'Leafy green vegetable'},
+                    {word: 'spinach', definition: 'Dark green leafy vegetable'},
+                    {word: 'broccoli', definition: 'Green vegetable with florets'},
+                    {word: 'ketchup', definition: 'Tomato-based condiment'},
+                    {word: 'mayo', definition: 'Creamy egg-based sauce'},
+                    {word: 'mustard', definition: 'Yellow condiment from seeds'},
+                    {word: 'peanut', definition: 'Edible legume in shell'},
+                    {word: 'walnut', definition: 'Edible seed with hard shell'},
+                    {word: 'almond', definition: 'Edible oval nut'},
+                    {word: 'hazelnut', definition: 'Round brown nut'},
+                    {word: 'breadstick', definition: 'Thin crispy bread'},
+                    {word: 'pickle', definition: 'Cucumber preserved in brine'},
+                    {word: 'olive', definition: 'Small bitter fruit from tree'},
+                    {word: 'sausage', definition: 'Seasoned ground meat in casing'},
+                    {word: 'lasagna', definition: 'Layered pasta dish'},
+                    {word: 'ramen', definition: 'Japanese noodle soup'},
+                    {word: 'taco', definition: 'Mexican folded tortilla'},
+                    {word: 'burrito', definition: 'Filled wrapped tortilla'},
+                    {word: 'salsa', definition: 'Spicy tomato sauce'},
+                    {word: 'nacho', definition: 'Tortilla chips with toppings'},
+                    {word: 'guacamole', definition: 'Avocado-based dip'},
+                    {word: 'salad', definition: 'Dish of mixed greens'},
+                    {word: 'pasta', definition: 'Italian noodle dish'},
+                    {word: 'spaghetti', definition: 'Long thin pasta'},
+                    {word: 'fajita', definition: 'Grilled meat with peppers'},
+                    {word: 'dimsum', definition: 'Chinese bite-sized dishes'},
+                    {word: 'dumpling', definition: 'Dough wrapped around filling'},
+                    {word: 'springroll', definition: 'Asian fried appetizer'},
+                    {word: 'sushi', definition: 'Japanese vinegared rice dish'},
+                    {word: 'riceball', definition: 'Japanese compressed rice'},
+                    {word: 'mochi', definition: 'Japanese rice cake'},
+                    {word: 'jelly', definition: 'Sweet fruit-flavored gel'},
+                    {word: 'pudding', definition: 'Sweet creamy dessert'},
+                    {word: 'brownie', definition: 'Dense chocolate square'},
+                    {word: 'cupcake', definition: 'Small individual cake'},
+                    {word: 'pancake', definition: 'Flat round breakfast cake'},
+                    {word: 'waffle', definition: 'Grid-patterned breakfast cake'},
+                    {word: 'honey', definition: 'Sweet viscous bee product'},
+                    {word: 'milkshake', definition: 'Blended milk drink'},
+                    {word: 'smoothie', definition: 'Blended fruit drink'},
+                    {word: 'water', definition: 'Clear liquid for drinking'},
+                    {word: 'juice', definition: 'Liquid from fruits'},
+                    {word: 'cola', definition: 'Carbonated soft drink'},
+                    {word: 'soda', definition: 'Carbonated sweet drink'},
+                    {word: 'tea', definition: 'Beverage from steeped leaves'},
+                    {word: 'coffee', definition: 'Brewed drink from beans'},
+                    {word: 'latte', definition: 'Coffee with steamed milk'},
+                    {word: 'espresso', definition: 'Strong concentrated coffee'},
+                    {word: 'cocoa', definition: 'Powder from cacao beans'},
+                    {word: 'cereal', definition: 'Breakfast food from grains'},
+                    {word: 'muffin', definition: 'Small sweet cake'},
+                    {word: 'gravy', definition: 'Sauce made from meat juices'},
+                    {word: 'eggs', definition: 'Oval reproductive bodies'},
+                    {word: 'tuna', definition: 'Saltwater fish for eating'},
+                    {word: 'lobster', definition: 'Large marine crustacean'},
+                    {word: 'clams', definition: 'Edible marine mollusks'},
+                    {word: 'spinach', definition: 'Dark green leafy vegetable'},
+                    {word: 'chili', definition: 'Spicy pepper or stew'},
+                    {word: 'toast', definition: 'Browned bread slices'}
+                ],
+                colors: [
+                    {word: 'red', definition: 'Color of blood'},
+                    {word: 'blue', definition: 'Color of clear sky'},
+                    {word: 'green', definition: 'Color of grass'},
+                    {word: 'pink', definition: 'Pale red color'},
+                    {word: 'gold', definition: 'Yellow precious metal color'},
+                    {word: 'black', definition: 'Darkest color'},
+                    {word: 'white', definition: 'Lightest color'},
+                    {word: 'yellow', definition: 'Color of sunflowers'},
+                    {word: 'orange', definition: 'Color between red and yellow'},
+                    {word: 'purple', definition: 'Color between red and blue'},
+                    {word: 'brown', definition: 'Color of earth'},
+                    {word: 'gray', definition: 'Neutral color between black and white'},
+                    {word: 'cyan', definition: 'Greenish-blue color'},
+                    {word: 'magenta', definition: 'Purplish-red color'},
+                    {word: 'lime', definition: 'Vivid yellowish-green'},
+                    {word: 'navy', definition: 'Dark shade of blue'},
+                    {word: 'teal', definition: 'Medium blue-green color'},
+                    {word: 'maroon', definition: 'Dark brownish-red'},
+                    {word: 'olive', definition: 'Dark yellowish-green'},
+                    {word: 'coral', definition: 'Pinkish-orange color'},
+                    {word: 'peach', definition: 'Pale orange color'},
+                    {word: 'mint', definition: 'Light bluish-green'},
+                    {word: 'lavender', definition: 'Light purple color'},
+                    {word: 'beige', definition: 'Light tan color'},
+                    {word: 'cream', definition: 'Pale yellowish-white'},
+                    {word: 'indigo', definition: 'Deep blue-purple'},
+                    {word: 'turquoise', definition: 'Greenish-blue color'},
+                    {word: 'violet', definition: 'Bluish-purple color'},
+                    {word: 'tan', definition: 'Light brown color'},
+                    {word: 'amber', definition: 'Orange-yellow color'},
+                    {word: 'silver', definition: 'Metallic gray color'},
+                    {word: 'charcoal', definition: 'Dark gray color'},
+                    {word: 'ruby', definition: 'Deep red color'},
+                    {word: 'sapphire', definition: 'Deep blue color'},
+                    {word: 'jade', definition: 'Green gemstone color'},
+                    {word: 'rose', definition: 'Soft red color'},
+                    {word: 'plum', definition: 'Dark purple color'},
+                    {word: 'salmon', definition: 'Pinkish-orange color'},
+                    {word: 'mustard', definition: 'Dark yellow color'},
+                    {word: 'bronze', definition: 'Brownish metal color'},
+                    {word: 'apricot', definition: 'Pale orange color'},
+                    {word: 'cherry', definition: 'Bright red color'},
+                    {word: 'sky', definition: 'Light blue color'},
+                    {word: 'aqua', definition: 'Light blue-green color'},
+                    {word: 'ivory', definition: 'Off-white color'},
+                    {word: 'smoke', definition: 'Light gray color'},
+                    {word: 'dust', definition: 'Pale brown color'},
+                    {word: 'wine', definition: 'Deep red color'},
+                    {word: 'sand', definition: 'Light brown color'},
+                    {word: 'ochre', definition: 'Earth yellow pigment'},
+                    {word: 'pearl', definition: 'Iridescent white'},
+                    {word: 'chocolate', definition: 'Deep brown color'},
+                    {word: 'mahogany', definition: 'Reddish-brown color'},
+                    {word: 'copper', definition: 'Reddish metal color'},
+                    {word: 'steel', definition: 'Gray metal color'},
+                    {word: 'lead', definition: 'Dark gray color'},
+                    {word: 'ash', definition: 'Pale gray color'},
+                    {word: 'fog', definition: 'Light gray color'},
+                    {word: 'frost', definition: 'Very pale blue'},
+                    {word: 'seafoam', definition: 'Light greenish-blue'},
+                    {word: 'sunset', definition: 'Orange-pink color'},
+                    {word: 'midnight', definition: 'Very dark blue'},
+                    {word: 'orchid', definition: 'Light purple color'},
+                    {word: 'blush', definition: 'Pale pink color'},
+                    {word: 'mintcream', definition: 'Very pale green'},
+                    {word: 'papaya', definition: 'Orange-pink color'},
+                    {word: 'melon', definition: 'Pinkish-orange color'},
+                    {word: 'periwinkle', definition: 'Pale blue-purple'},
+                    {word: 'azure', definition: 'Bright blue color'},
+                    {word: 'lemon', definition: 'Bright yellow color'},
+                    {word: 'ice', definition: 'Very pale blue'},
+                    {word: 'cloud', definition: 'Very light gray'},
+                    {word: 'flame', definition: 'Bright orange-red'},
+                    {word: 'shadow', definition: 'Dark gray color'},
+                    {word: 'ink', definition: 'Very dark blue'},
+                    {word: 'eggplant', definition: 'Dark purple color'},
+                    {word: 'bubblegum', definition: 'Bright pink color'},
+                    {word: 'moss', definition: 'Dark green color'},
+                    {word: 'lava', definition: 'Bright red-orange'},
+                    {word: 'fire', definition: 'Bright orange-red'},
+                    {word: 'ocean', definition: 'Deep blue color'},
+                    {word: 'storm', definition: 'Dark gray-blue'},
+                    {word: 'sunshine', definition: 'Bright yellow'},
+                    {word: 'honey', definition: 'Golden yellow color'},
+                    {word: 'rust', definition: 'Reddish-brown color'},
+                    {word: 'coconut', definition: 'White color'},
+                    {word: 'pine', definition: 'Dark green color'},
+                    {word: 'leaf', definition: 'Medium green color'},
+                    {word: 'forest', definition: 'Dark green color'},
+                    {word: 'desert', definition: 'Light brown color'},
+                    {word: 'snow', definition: 'Pure white color'},
+                    {word: 'glacier', definition: 'Very pale blue'},
+                    {word: 'coal', definition: 'Black color'},
+                    {word: 'stone', definition: 'Medium gray color'},
+                    {word: 'wheat', definition: 'Pale brown color'},
+                    {word: 'night', definition: 'Very dark color'},
+                    {word: 'moon', definition: 'Pale gray color'},
+                    {word: 'dusk', definition: 'Dark purple-blue'},
+                    {word: 'opal', definition: 'Iridescent color'},
+                    {word: 'zinc', definition: 'Bluish-gray color'}
+                ]
+            },
+            medium: {
+                animals: [
+                    {word: 'tiger', definition: 'Large striped cat'},
+                    {word: 'whale', definition: 'Giant marine mammal'},
+                    {word: 'eagle', definition: 'Large bird of prey'},
+                    {word: 'shark', definition: 'Predatory fish with fins'},
+                    {word: 'panda', definition: 'Black and white bear'},
+                    {word: 'zebra', definition: 'Striped African horse'},
+                    {word: 'horse', definition: 'Domesticated riding animal'},
+                    {word: 'falcon', definition: 'Fast bird of prey'},
+                    {word: 'panther', definition: 'Large black cat'},
+                    {word: 'jaguar', definition: 'Spotted big cat'},
+                    {word: 'rhino', definition: 'Large horned mammal'},
+                    {word: 'lynx', definition: 'Wild cat with tufted ears'},
+                    {word: 'leopard', definition: 'Spotted big cat'},
+                    {word: 'vulture', definition: 'Scavenging bird'},
+                    {word: 'cobra', definition: 'Venomous hooded snake'},
+                    {word: 'lizard', definition: 'Scaly reptile'},
+                    {word: 'gibbon', definition: 'Small tree-dwelling ape'},
+                    {word: 'boar', definition: 'Wild pig'},
+                    {word: 'stingray', definition: 'Flat marine fish with tail'},
+                    {word: 'sealion', definition: 'Marine mammal with flippers'},
+                    {word: 'bobcat', definition: 'North American wild cat'},
+                    {word: 'chameleon', definition: 'Color-changing lizard'},
+                    {word: 'giraffe', definition: 'Tall African mammal'},
+                    {word: 'gazelle', definition: 'Swift antelope'},
+                    {word: 'hyena', definition: 'Laughing scavenger'},
+                    {word: 'ibex', definition: 'Wild mountain goat'},
+                    {word: 'koala', definition: 'Australian tree marsupial'},
+                    {word: 'manatee', definition: 'Large aquatic mammal'},
+                    {word: 'moose', definition: 'Large deer with antlers'},
+                    {word: 'narwhal', definition: 'Arctic whale with tusk'},
+                    {word: 'ocelot', definition: 'Spotted wild cat'},
+                    {word: 'orangutan', definition: 'Large red ape'},
+                    {word: 'otter', definition: 'Playful aquatic mammal'},
+                    {word: 'platypus', definition: 'Egg-laying mammal'},
+                    {word: 'porcupine', definition: 'Spiny rodent'},
+                    {word: 'reindeer', definition: 'Arctic deer'},
+                    {word: 'salamander', definition: 'Lizard-like amphibian'},
+                    {word: 'scorpion', definition: 'Venomous arachnid'},
+                    {word: 'tapir', definition: 'Pig-like mammal with snout'},
+                    {word: 'toucan', definition: 'Tropical bird with large bill'},
+                    {word: 'warthog', definition: 'African wild pig'},
+                    {word: 'wolverine', definition: 'Fierce weasel-like animal'},
+                    {word: 'yak', definition: 'Long-haired ox'},
+                    {word: 'antelope', definition: 'Graceful horned animal'},
+                    {word: 'armadillo', definition: 'Armored mammal'},
+                    {word: 'badger', definition: 'Burrowing mammal'},
+                    {word: 'barnowl', definition: 'Nocturnal bird'},
+                    {word: 'caracal', definition: 'Desert lynx'},
+                    {word: 'cassowary', definition: 'Large flightless bird'},
+                    {word: 'cockatoo', definition: 'Crested parrot'},
+                    {word: 'crane', definition: 'Tall wading bird'},
+                    {word: 'coyote', definition: 'North American wild dog'},
+                    {word: 'dingo', definition: 'Australian wild dog'},
+                    {word: 'emu', definition: 'Large flightless bird'},
+                    {word: 'fennec', definition: 'Small desert fox'},
+                    {word: 'flamingo', definition: 'Pink wading bird'},
+                    {word: 'gecko', definition: 'Small sticky-footed lizard'},
+                    {word: 'gnu', definition: 'African antelope'},
+                    {word: 'hedgehog', definition: 'Spiny small mammal'},
+                    {word: 'jackal', definition: 'Wild dog-like animal'},
+                    {word: 'kiwi', definition: 'Flightless New Zealand bird'},
+                    {word: 'kudu', definition: 'Spiral-horned antelope'},
+                    {word: 'lemur', definition: 'Primate with long tail'},
+                    {word: 'lory', definition: 'Colorful parrot'},
+                    {word: 'macaw', definition: 'Large colorful parrot'},
+                    {word: 'marten', definition: 'Weasel-like mammal'},
+                    {word: 'meerkat', definition: 'African mongoose'},
+                    {word: 'mink', definition: 'Semi-aquatic weasel'},
+                    {word: 'mongoose', definition: 'Snake-killing mammal'},
+                    {word: 'muskox', definition: 'Arctic shaggy ox'},
+                    {word: 'numbat', definition: 'Striped termite-eater'},
+                    {word: 'opossum', definition: 'North American marsupial'},
+                    {word: 'peacock', definition: 'Male peafowl with tail'},
+                    {word: 'porpoise', definition: 'Small marine mammal'},
+                    {word: 'python', definition: 'Large constricting snake'},
+                    {word: 'quokka', definition: 'Small smiling marsupial'},
+                    {word: 'raven', definition: 'Large black bird'},
+                    {word: 'redpanda', definition: 'Red raccoon-like animal'},
+                    {word: 'sifaka', definition: 'Lemur with long legs'},
+                    {word: 'skua', definition: 'Aggressive seabird'},
+                    {word: 'sloth', definition: 'Slow-moving tree mammal'},
+                    {word: 'springbok', definition: 'African antelope'},
+                    {word: 'stoat', definition: 'Small weasel'},
+                    {word: 'swan', definition: 'Large white waterbird'},
+                    {word: 'tamarin', definition: 'Small tropical monkey'},
+                    {word: 'tarsier', definition: 'Small primate with big eyes'},
+                    {word: 'tern', definition: 'Seabird with forked tail'},
+                    {word: 'thrush', definition: 'Songbird'},
+                    {word: 'urial', definition: 'Wild sheep'},
+                    {word: 'vicuna', definition: 'Andean camelid'},
+                    {word: 'viper', definition: 'Venomous snake'},
+                    {word: 'wallaby', definition: 'Small kangaroo'},
+                    {word: 'wildcat', definition: 'Undomesticated feline'},
+                    {word: 'wombat', definition: 'Australian burrowing marsupial'},
+                    {word: 'zorilla', definition: 'African skunk'},
+                    {word: 'shrew', definition: 'Small mouse-like mammal'},
+                    {word: 'grouse', definition: 'Game bird'},
+                    {word: 'shrike', definition: 'Predatory songbird'},
+                    {word: 'ibis', definition: 'Long-legged wading bird'},
+                    {word: 'labrador', definition: 'Breed of retriever dog'}
+                ],
+                fantasy: [
+                    {word: 'wizard', definition: 'Magic user with spells'},
+                    {word: 'dragon', definition: 'Mythical flying reptile'},
+                    {word: 'castle', definition: 'Fortified residence'},
+                    {word: 'magic', definition: 'Supernatural power'},
+                    {word: 'quest', definition: 'Heroic journey'},
+                    {word: 'sword', definition: 'Bladed weapon'},
+                    {word: 'knight', definition: 'Armored warrior'},
+                    {word: 'spell', definition: 'Magical incantation'},
+                    {word: 'potion', definition: 'Magical liquid'},
+                    {word: 'witch', definition: 'Female magic user'},
+                    {word: 'dwarf', definition: 'Short humanoid'},
+                    {word: 'elf', definition: 'Graceful humanoid'},
+                    {word: 'orc', definition: 'Aggressive humanoid'},
+                    {word: 'goblin', definition: 'Small mischievous creature'},
+                    {word: 'troll', definition: 'Large brutish creature'},
+                    {word: 'giant', definition: 'Huge humanoid'},
+                    {word: 'fairy', definition: 'Small magical being'},
+                    {word: 'mermaid', definition: 'Half-woman half-fish'},
+                    {word: 'phoenix', definition: 'Rebirth bird'},
+                    {word: 'griffin', definition: 'Lion-eagle hybrid'},
+                    {word: 'chimera', definition: 'Multi-animal hybrid'},
+                    {word: 'basilisk', definition: 'Deadly serpent'},
+                    {word: 'hydra', definition: 'Multi-headed serpent'},
+                    {word: 'unicorn', definition: 'Horse with horn'},
+                    {word: 'werewolf', definition: 'Human-wolf shapeshifter'},
+                    {word: 'vampire', definition: 'Blood-drinking undead'},
+                    {word: 'ghost', definition: 'Spirit of the dead'},
+                    {word: 'zombie', definition: 'Reanimated corpse'},
+                    {word: 'necromancer', definition: 'Death magic user'},
+                    {word: 'sorcerer', definition: 'Powerful magic user'},
+                    {word: 'witcher', definition: 'Monster hunter'},
+                    {word: 'warlock', definition: 'Male witch'},
+                    {word: 'ranger', definition: 'Wilderness warrior'},
+                    {word: 'bard', definition: 'Musical storyteller'},
+                    {word: 'cleric', definition: 'Holy magic user'},
+                    {word: 'paladin', definition: 'Holy warrior'},
+                    {word: 'shaman', definition: 'Spiritual healer'},
+                    {word: 'druid', definition: 'Nature priest'},
+                    {word: 'monk', definition: 'Martial artist'},
+                    {word: 'summon', definition: 'Call forth creature'},
+                    {word: 'beast', definition: 'Wild animal'},
+                    {word: 'elemental', definition: 'Nature spirit'},
+                    {word: 'lightning', definition: 'Electric magic'},
+                    {word: 'fireball', definition: 'Explosive fire magic'},
+                    {word: 'teleport', definition: 'Instant movement'},
+                    {word: 'illusion', definition: 'Deceptive magic'},
+                    {word: 'rune', definition: 'Magical symbol'},
+                    {word: 'enchant', definition: 'Magical enhancement'},
+                    {word: 'curse', definition: 'Harmful magic'},
+                    {word: 'blessing', definition: 'Beneficial magic'},
+                    {word: 'familiar', definition: 'Magical companion'},
+                    {word: 'amulet', definition: 'Protective charm'},
+                    {word: 'crystal', definition: 'Magic focus'},
+                    {word: 'scroll', definition: 'Spell parchment'},
+                    {word: 'cauldron', definition: 'Magic pot container'},
+                    {word: 'artifact', definition: 'Powerful magical item'},
+                    {word: 'myth', definition: 'Traditional story'},
+                    {word: 'realm', definition: 'Magical kingdom'},
+                    {word: 'portal', definition: 'Dimensional gateway'},
+                    {word: 'shadow', definition: 'Dark magic'},
+                    {word: 'ethereal', definition: 'Ghostly'},
+                    {word: 'talisman', definition: 'Magical charm'},
+                    {word: 'levitate', definition: 'Float in air'},
+                    {word: 'cloak', definition: 'Magical garment'},
+                    {word: 'scepter', definition: 'Royal staff'},
+                    {word: 'coven', definition: 'Witch group'},
+                    {word: 'charm', definition: 'Enchantment spell'},
+                    {word: 'spirit', definition: 'Ghostly being'},
+                    {word: 'nether', definition: 'Underworld'},
+                    {word: 'abyss', definition: 'Bottomless pit'},
+                    {word: 'celestial', definition: 'Heavenly'},
+                    {word: 'hellfire', definition: 'Demonic flames'},
+                    {word: 'phantom', definition: 'Ghostly apparition'},
+                    {word: 'demon', definition: 'Evil spirit'},
+                    {word: 'angel', definition: 'Heavenly being'},
+                    {word: 'relic', definition: 'Sacred artifact'},
+                    {word: 'prophecy', definition: 'Prediction of future'},
+                    {word: 'seer', definition: 'Future teller'},
+                    {word: 'alchemy', definition: 'Magical chemistry'},
+                    {word: 'arcane', definition: 'Mystical knowledge'},
+                    {word: 'astral', definition: 'Relating to stars'},
+                    {word: 'mana', definition: 'Magic energy'},
+                    {word: 'sigil', definition: 'Magical mark'},
+                    {word: 'wyrm', definition: 'Ancient dragon'},
+                    {word: 'darklord', definition: 'Evil ruler'},
+                    {word: 'dimension', definition: 'Alternate reality'},
+                    {word: 'transmute', definition: 'Change substance'},
+                    {word: 'incantation', definition: 'Magic words'},
+                    {word: 'champion', definition: 'Heroic warrior'},
+                    {word: 'doom', definition: 'Terrible fate'},
+                    {word: 'bane', definition: 'Cause of ruin'},
+                    {word: 'guardian', definition: 'Protector'},
+                    {word: 'portalstone', definition: 'Dimensional key'},
+                    {word: 'whisperer', definition: 'Animal communicator'},
+                    {word: 'heir', definition: 'Successor to throne'},
+                    {word: 'harbinger', definition: 'Omen bringer'},
+                    {word: 'illusionist', definition: 'Deception mage'},
+                    {word: 'ritualist', definition: 'Ceremony performer'},
+                    {word: 'moonblade', definition: 'Magical sword'},
+                    {word: 'twilight', definition: 'Between day and night'}
+                ],
+                games: [
+                    {word: 'pixel', definition: 'Smallest display unit'},
+                    {word: 'quest', definition: 'Adventure mission'},
+                    {word: 'arcade', definition: 'Coin-operated game'},
+                    {word: 'retro', definition: 'Old-school style'},
+                    {word: 'console', definition: 'Gaming system'},
+                    {word: 'joystick', definition: 'Game controller'},
+                    {word: 'gamer', definition: 'Game player'},
+                    {word: 'score', definition: 'Points earned'},
+                    {word: 'level', definition: 'Game stage'},
+                    {word: 'combo', definition: 'Sequence of moves'},
+                    {word: 'avatar', definition: 'Player character'},
+                    {word: 'arena', definition: 'Battle area'},
+                    {word: 'mission', definition: 'Game objective'},
+                    {word: 'enemy', definition: 'Opposing character'},
+                    {word: 'coin', definition: 'Game currency'},
+                    {word: 'health', definition: 'Life meter'},
+                    {word: 'powerup', definition: 'Ability booster'},
+                    {word: 'speedrun', definition: 'Fast completion'},
+                    {word: 'checkpoint', definition: 'Progress save'},
+                    {word: 'controller', definition: 'Input device'},
+                    {word: 'loading', definition: 'Game preparation'},
+                    {word: 'save', definition: 'Store progress'},
+                    {word: 'pause', definition: 'Temporary stop'},
+                    {word: 'continue', definition: 'Resume game'},
+                    {word: 'start', definition: 'Begin game'},
+                    {word: 'select', definition: 'Choose option'},
+                    {word: 'play', definition: 'Engage in game'},
+                    {word: 'mode', definition: 'Game variation'},
+                    {word: 'campaign', definition: 'Story mode'},
+                    {word: 'update', definition: 'Game improvement'},
+                    {word: 'patch', definition: 'Bug fix'},
+                    {word: 'debug', definition: 'Fix errors'},
+                    {word: 'rank', definition: 'Player standing'},
+                    {word: 'ranking', definition: 'Position list'},
+                    {word: 'multiplayer', definition: 'Multiple players'},
+                    {word: 'singleplayer', definition: 'One player'},
+                    {word: 'bot', definition: 'Computer player'},
+                    {word: 'AI', definition: 'Artificial intelligence'},
+                    {word: 'glitch', definition: 'Game error'},
+                    {word: 'frame', definition: 'Single image'},
+                    {word: 'pixelart', definition: 'Digital art style'},
+                    {word: 'input', definition: 'Player command'},
+                    {word: 'output', definition: 'Game response'},
+                    {word: 'spawn', definition: 'Appear in game'},
+                    {word: 'respawn', definition: 'Reappear after death'},
+                    {word: 'platformer', definition: 'Jumping game'},
+                    {word: 'inventory', definition: 'Item collection'},
+                    {word: 'crafting', definition: 'Item creation'},
+                    {word: 'sandbox', definition: 'Creative mode'},
+                    {word: 'skin', definition: 'Character appearance'},
+                    {word: 'custom', definition: 'Personalized option'},
+                    {word: 'timer', definition: 'Countdown clock'},
+                    {word: 'reaction', definition: 'Response time'},
+                    {word: 'endless', definition: 'No finish'},
+                    {word: 'classic', definition: 'Timeless game'},
+                    {word: 'hardcore', definition: 'Difficult mode'},
+                    {word: 'coop', definition: 'Cooperative play'},
+                    {word: 'battle', definition: 'Combat encounter'},
+                    {word: 'royale', definition: 'Last-player-standing'},
+                    {word: 'jump', definition: 'Upward movement'},
+                    {word: 'dash', definition: 'Quick movement'},
+                    {word: 'slide', definition: 'Smooth movement'},
+                    {word: 'spin', definition: 'Rotate quickly'},
+                    {word: 'build', definition: 'Construct in game'},
+                    {word: 'explore', definition: 'Discover areas'},
+                    {word: 'discover', definition: 'Find new things'},
+                    {word: 'loot', definition: 'Collect items'},
+                    {word: 'clan', definition: 'Player group'},
+                    {word: 'guild', definition: 'Player organization'},
+                    {word: 'match', definition: 'Game competition'},
+                    {word: 'round', definition: 'Game segment'},
+                    {word: 'stage', definition: 'Level section'},
+                    {word: 'final', definition: 'Last level'},
+                    {word: 'victory', definition: 'Game win'},
+                    {word: 'defeat', definition: 'Game loss'},
+                    {word: 'scoreboard', definition: 'Points display'},
+                    {word: 'versus', definition: 'Player competition'},
+                    {word: 'overdrive', definition: 'Enhanced ability'},
+                    {word: 'rage', definition: 'Player frustration'},
+                    {word: 'ultra', definition: 'Extreme version'},
+                    {word: 'epic', definition: 'Legendary quality'},
+                    {word: 'rare', definition: 'Uncommon item'},
+                    {word: 'bonus', definition: 'Extra reward'},
+                    {word: 'power', definition: 'Ability strength'},
+                    {word: 'shield', definition: 'Protective barrier'},
+                    {word: 'unlock', definition: 'Gain access'},
+                    {word: 'weapon', definition: 'Combat tool'},
+                    {word: 'tools', definition: 'Game equipment'},
+                    {word: 'engine', definition: 'Game software'},
+                    {word: 'memory', definition: 'Storage capacity'},
+                    {word: 'restart', definition: 'Begin again'},
+                    {word: 'exit', definition: 'Leave game'},
+                    {word: 'ranked', definition: 'Competitive play'},
+                    {word: 'challenge', definition: 'Difficult task'},
+                    {word: 'leader', definition: 'Top player'},
+                    {word: 'checkpoint2', definition: 'Progress marker'},
+                    {word: 'turbo', definition: 'Increased speed'},
+                    {word: 'glow', definition: 'Luminous effect'},
+                    {word: 'blast', definition: 'Explosive effect'},
+                    {word: 'ragequit', definition: 'Angry departure'}
+                ]
+            },
+            hard: {
+                animals: [
+                    {word: 'elephant', definition: 'Giant tusked mammal'},
+                    {word: 'giraffe', definition: 'Long-necked herbivore'},
+                    {word: 'penguin', definition: 'Flightless Antarctic bird'},
+                    {word: 'dolphin', definition: 'Intelligent marine mammal'},
+                    {word: 'cheetah', definition: 'Fastest land animal'},
+                    {word: 'kangaroo', definition: 'Hopping marsupial'},
+                    {word: 'alpaca', definition: 'Domesticated Andean animal'},
+                    {word: 'anaconda', definition: 'Large constrictor snake'},
+                    {word: 'baboon', definition: 'Large African monkey'},
+                    {word: 'beetle', definition: 'Hard-shelled insect'},
+                    {word: 'blackbird', definition: 'Common songbird'},
+                    {word: 'bonobo', definition: 'Peaceful great ape'},
+                    {word: 'buffalo', definition: 'Large wild ox'},
+                    {word: 'capybara', definition: 'Worlds largest rodent'},
+                    {word: 'cassowary', definition: 'Large flightless bird'},
+                    {word: 'caterpillar', definition: 'Larval stage of insect'},
+                    {word: 'centipede', definition: 'Many-legged arthropod'},
+                    {word: 'chinchilla', definition: 'Soft-furred rodent'},
+                    {word: 'cicada', definition: 'Loud buzzing insect'},
+                    {word: 'coati', definition: 'Raccoon-like mammal'},
+                    {word: 'cormorant', definition: 'Diving seabird'},
+                    {word: 'cougar', definition: 'Large American cat'},
+                    {word: 'cuckoo', definition: 'Brood parasitic bird'},
+                    {word: 'dormouse', definition: 'Small hibernating rodent'},
+                    {word: 'echidna', definition: 'Spiny egg-laying mammal'},
+                    {word: 'eel', definition: 'Elongated fish'},
+                    {word: 'falcon', definition: 'Fast bird of prey'},
+                    {word: 'flounder', definition: 'Flat marine fish'},
+                    {word: 'gallinule', definition: 'Marsh-dwelling bird'},
+                    {word: 'gazelle', definition: 'Swift antelope'},
+                    {word: 'gibbon', definition: 'Small tree-dwelling ape'},
+                    {word: 'glowworm', definition: 'Bioluminescent insect'},
+                    {word: 'gnu', definition: 'African antelope'},
+                    {word: 'guinea', definition: 'Domesticated rodent'},
+                    {word: 'guppy', definition: 'Small tropical fish'},
+                    {word: 'harrier', definition: 'Bird of prey'},
+                    {word: 'heron', definition: 'Long-legged wading bird'},
+                    {word: 'hornet', definition: 'Large stinging insect'},
+                    {word: 'ibex', definition: 'Wild mountain goat'},
+                    {word: 'iguana', definition: 'Large tropical lizard'},
+                    {word: 'jackal', definition: 'Wild dog-like animal'},
+                    {word: 'jellyfish', definition: 'Gelatinous sea creature'},
+                    {word: 'kestrel', definition: 'Small falcon'},
+                    {word: 'koala', definition: 'Australian marsupial'},
+                    {word: 'lemming', definition: 'Small Arctic rodent'},
+                    {word: 'lizard', definition: 'Scaly reptile'},
+                    {word: 'llama', definition: 'Domesticated Andean camelid'},
+                    {word: 'lynx', definition: 'Wild cat with tufted ears'},
+                    {word: 'macaque', definition: 'Old World monkey'},
+                    {word: 'magpie', definition: 'Black and white bird'},
+                    {word: 'manatee', definition: 'Large aquatic mammal'},
+                    {word: 'marmoset', definition: 'Small tropical monkey'},
+                    {word: 'mole', definition: 'Burrowing mammal'},
+                    {word: 'mongoose', definition: 'Snake-killing mammal'},
+                    {word: 'moth', definition: 'Night-flying insect'},
+                    {word: 'mouse', definition: 'Small rodent'},
+                    {word: 'narwhal', definition: 'Arctic whale with tusk'},
+                    {word: 'newt', definition: 'Small amphibian'},
+                    {word: 'ocelot', definition: 'Spotted wild cat'},
+                    {word: 'orangutan', definition: 'Large red ape'},
+                    {word: 'oryx', definition: 'Straight-horned antelope'},
+                    {word: 'ostrich', definition: 'Largest bird'},
+                    {word: 'otter', definition: 'Playful aquatic mammal'},
+                    {word: 'pangolin', definition: 'Scaly anteater'},
+                    {word: 'parakeet', definition: 'Small parrot'},
+                    {word: 'parrot', definition: 'Colorful talking bird'},
+                    {word: 'peacock', definition: 'Male peafowl'},
+                    {word: 'pelican', definition: 'Large waterbird with pouch'},
+                    {word: 'penguin', definition: 'Flightless aquatic bird'},
+                    {word: 'pheasant', definition: 'Long-tailed game bird'},
+                    {word: 'platypus', definition: 'Egg-laying mammal'},
+                    {word: 'porcupine', definition: 'Spiny rodent'},
+                    {word: 'possum', definition: 'Tree-dwelling marsupial'},
+                    {word: 'puffin', definition: 'Seabird with colorful bill'},
+                    {word: 'python', definition: 'Large constricting snake'},
+                    {word: 'quail', definition: 'Small ground bird'},
+                    {word: 'rabbit', definition: 'Long-eared burrower'},
+                    {word: 'raccoon', definition: 'Masked nocturnal mammal'},
+                    {word: 'rat', definition: 'Large rodent'},
+                    {word: 'reindeer', definition: 'Arctic deer'},
+                    {word: 'rhinoceros', definition: 'Large horned mammal'},
+                    {word: 'salamander', definition: 'Lizard-like amphibian'},
+                    {word: 'seahorse', definition: 'Small marine fish'},
+                    {word: 'shrew', definition: 'Small mouse-like mammal'},
+                    {word: 'skunk', definition: 'Black and white mammal'},
+                    {word: 'sloth', definition: 'Slow-moving mammal'},
+                    {word: 'snail', definition: 'Shelled mollusk'},
+                    {word: 'snake', definition: 'Legless reptile'},
+                    {word: 'squid', definition: 'Cephalopod with tentacles'},
+                    {word: 'starling', definition: 'Gregarious songbird'},
+                    {word: 'stork', definition: 'Large wading bird'},
+                    {word: 'swan', definition: 'Large white waterbird'},
+                    {word: 'tapir', definition: 'Pig-like mammal'},
+                    {word: 'termite', definition: 'Wood-eating insect'},
+                    {word: 'toad', definition: 'Warty amphibian'},
+                    {word: 'turkey', definition: 'Large game bird'},
+                    {word: 'vulture', definition: 'Scavenging bird'},
+                    {word: 'walrus', definition: 'Large tusked pinniped'},
+                    {word: 'wolverine', definition: 'Fierce mustelid'}
+                ],
+                fantasy: [
+                    {word: 'sorcerer', definition: 'Powerful magic user'},
+                    {word: 'enchanted', definition: 'Magically empowered'},
+                    {word: 'mystical', definition: 'Relating to magic'},
+                    {word: 'adventure', definition: 'Exciting journey'},
+                    {word: 'treasure', definition: 'Valuable hoard'},
+                    {word: 'legendary', definition: 'Famous in stories'},
+                    {word: 'divine', definition: 'Relating to gods'},
+                    {word: 'immortal', definition: 'Unable to die'},
+                    {word: 'summoner', definition: 'Creature conjurer'},
+                    {word: 'phantasm', definition: 'Ghostly apparition'},
+                    {word: 'specter', definition: 'Ghostly figure'},
+                    {word: 'witchcraft', definition: 'Practice of magic'},
+                    {word: 'demonlord', definition: 'Ruler of demons'},
+                    {word: 'chronicle', definition: 'Historical record'},
+                    {word: 'celestial', definition: 'Relating to heavens'},
+                    {word: 'dungeon', definition: 'Underground prison'},
+                    {word: 'eldritch', definition: 'Weird and sinister'},
+                    {word: 'elemental', definition: 'Nature spirit'},
+                    {word: 'enigma', definition: 'Mystery'},
+                    {word: 'ethereal', definition: 'Extremely delicate'},
+                    {word: 'fairyland', definition: 'Magical realm'},
+                    {word: 'fantasia', definition: 'Musical composition'},
+                    {word: 'illusionist', definition: 'Master of deception'},
+                    {word: 'invoker', definition: 'Magic caller'},
+                    {word: 'lorekeeper', definition: 'Knowledge guardian'},
+                    {word: 'magicka', definition: 'Magic energy'},
+                    {word: 'metamagic', definition: 'Magic about magic'},
+                    {word: 'mythos', definition: 'Myth system'},
+                    {word: 'necropolis', definition: 'City of dead'},
+                    {word: 'netherworld', definition: 'Underworld'},
+                    {word: 'prophecy', definition: 'Prediction of future'},
+                    {word: 'realm', definition: 'Kingdom'},
+                    {word: 'ritual', definition: 'Ceremony'},
+                    {word: 'runestone', definition: 'Carved magical stone'},
+                    {word: 'seeress', definition: 'Female prophet'},
+                    {word: 'shadowbane', definition: 'Evil destroyer'},
+                    {word: 'shapeshifter', definition: 'Form changer'},
+                    {word: 'sorcery', definition: 'Use of magic'},
+                    {word: 'spellbook', definition: 'Magic reference'},
+                    {word: 'telekinesis', definition: 'Mind movement'},
+                    {word: 'timewarp', definition: 'Temporal distortion'},
+                    {word: 'transmutation', definition: 'Substance change'},
+                    {word: 'unseen', definition: 'Invisible'},
+                    {word: 'vanishing', definition: 'Disappearing'},
+                    {word: 'voidling', definition: 'Creature from nothingness'},
+                    {word: 'warlockery', definition: 'Dark magic'},
+                    {word: 'witchlight', definition: 'Magical glow'},
+                    {word: 'wyrmling', definition: 'Young dragon'},
+                    {word: 'zealot', definition: 'Fanatic believer'},
+                    {word: 'amulet', definition: 'Protective charm'},
+                    {word: 'arcana', definition: 'Secret knowledge'},
+                    {word: 'astralplane', definition: 'Spiritual realm'},
+                    {word: 'aura', definition: 'Energy field'},
+                    {word: 'beacon', definition: 'Guiding light'},
+                    {word: 'blessing', definition: 'Divine favor'},
+                    {word: 'bond', definition: 'Magical connection'},
+                    {word: 'chronicler', definition: 'History recorder'},
+                    {word: 'conjurer', definition: 'Creature summoner'},
+                    {word: 'curseborn', definition: 'Afflicted by magic'},
+                    {word: 'diviner', definition: 'Future seer'},
+                    {word: 'dreamscape', definition: 'Dream world'},
+                    {word: 'eldergod', definition: 'Ancient deity'},
+                    {word: 'empyreal', definition: 'Celestial'},
+                    {word: 'feywild', definition: 'Faerie realm'},
+                    {word: 'grimoire', definition: 'Magic book'},
+                    {word: 'guardian', definition: 'Protector'},
+                    {word: 'hexblade', definition: 'Cursed weapon'},
+                    {word: 'highborn', definition: 'Noble lineage'},
+                    {word: 'incantor', definition: 'Spell caster'},
+                    {word: 'keeper', definition: 'Guardian'},
+                    {word: 'luminous', definition: 'Glowing'},
+                    {word: 'manaflow', definition: 'Magic energy stream'},
+                    {word: 'mirrorrealm', definition: 'Reflection world'},
+                    {word: 'mystagogue', definition: 'Teacher of mysteries'},
+                    {word: 'nightmare', definition: 'Bad dream'},
+                    {word: 'omen', definition: 'Sign of future'},
+                    {word: 'oracle', definition: 'Prophet'},
+                    {word: 'phantomblade', definition: 'Ghostly weapon'},
+                    {word: 'planeshift', definition: 'Dimensional travel'},
+                    {word: 'primal', definition: 'Ancient'},
+                    {word: 'quicksilver', definition: 'Liquid metal'},
+                    {word: 'runeveil', definition: 'Magical barrier'},
+                    {word: 'sacred', definition: 'Holy'},
+                    {word: 'sanctum', definition: 'Holy place'},
+                    {word: 'shadowveil', definition: 'Dark concealment'},
+                    {word: 'sigilbound', definition: 'Magically marked'},
+                    {word: 'soulfire', definition: 'Spiritual flame'},
+                    {word: 'spiritwalker', definition: 'Ghostly traveler'},
+                    {word: 'starlight', definition: 'Celestial glow'},
+                    {word: 'sunblade', definition: 'Radiant weapon'},
+                    {word: 'teleportation', definition: 'Instant movement'},
+                    {word: 'trickster', definition: 'Deceptive being'},
+                    {word: 'twilight', definition: 'Dusk time'},
+                    {word: 'visionary', definition: 'Future seer'},
+                    {word: 'voidcaller', definition: 'Summoner of emptiness'},
+                    {word: 'wayfarer', definition: 'Traveler'}
+                ],
+                science: [
+                    {word: 'universe', definition: 'All of existence'},
+                    {word: 'quantum', definition: 'Relating to particles'},
+                    {word: 'molecule', definition: 'Group of atoms'},
+                    {word: 'gravity', definition: 'Attractive force'},
+                    {word: 'asteroid', definition: 'Small rocky body'},
+                    {word: 'telescope', definition: 'Astronomical instrument'},
+                    {word: 'blackhole', definition: 'Extreme gravity well'},
+                    {word: 'galaxy', definition: 'Star system'},
+                    {word: 'neutron', definition: 'Subatomic particle'},
+                    {word: 'proton', definition: 'Positive particle'},
+                    {word: 'electron', definition: 'Negative particle'},
+                    {word: 'nucleus', definition: 'Central core'},
+                    {word: 'atom', definition: 'Basic matter unit'},
+                    {word: 'isotope', definition: 'Variant of element'},
+                    {word: 'orbit', definition: 'Path around object'},
+                    {word: 'relativity', definition: 'Physics theory'},
+                    {word: 'photon', definition: 'Light particle'},
+                    {word: 'spectrum', definition: 'Range of light'},
+                    {word: 'infrared', definition: 'Heat radiation'},
+                    {word: 'ultraviolet', definition: 'Beyond violet light'},
+                    {word: 'fusion', definition: 'Atomic combining'},
+                    {word: 'fission', definition: 'Atomic splitting'},
+                    {word: 'plasma', definition: 'Ionized gas'},
+                    {word: 'vacuum', definition: 'Empty space'},
+                    {word: 'hypothesis', definition: 'Testable explanation'},
+                    {word: 'theory', definition: 'Well-substantiated explanation'},
+                    {word: 'experiment', definition: 'Scientific test'},
+                    {word: 'research', definition: 'Systematic investigation'},
+                    {word: 'lab', definition: 'Research facility'},
+                    {word: 'science', definition: 'Systematic knowledge'},
+                    {word: 'biology', definition: 'Study of life'},
+                    {word: 'physics', definition: 'Study of matter'},
+                    {word: 'chemistry', definition: 'Study of substances'},
+                    {word: 'geology', definition: 'Study of earth'},
+                    {word: 'astronomy', definition: 'Study of space'},
+                    {word: 'zoology', definition: 'Study of animals'},
+                    {word: 'botany', definition: 'Study of plants'},
+                    {word: 'evolution', definition: 'Species change'},
+                    {word: 'species', definition: 'Organism group'},
+                    {word: 'ecosystem', definition: 'Biological community'},
+                    {word: 'climate', definition: 'Weather patterns'},
+                    {word: 'genetics', definition: 'Study of heredity'},
+                    {word: 'cell', definition: 'Basic life unit'},
+                    {word: 'organism', definition: 'Living being'},
+                    {word: 'bacteria', definition: 'Microscopic organism'},
+                    {word: 'virus', definition: 'Infectious agent'},
+                    {word: 'enzyme', definition: 'Biological catalyst'},
+                    {word: 'neuron', definition: 'Nerve cell'},
+                    {word: 'synapse', definition: 'Neuron connection'},
+                    {word: 'cortex', definition: 'Brain outer layer'},
+                    {word: 'robotics', definition: 'Robot engineering'},
+                    {word: 'algorithm', definition: 'Step-by-step procedure'},
+                    {word: 'circuit', definition: 'Electrical path'},
+                    {word: 'resistor', definition: 'Current limiter'},
+                    {word: 'capacitor', definition: 'Charge storage'},
+                    {word: 'magnetism', definition: 'Attractive force'},
+                    {word: 'electricity', definition: 'Flow of charge'},
+                    {word: 'voltage', definition: 'Electrical potential'},
+                    {word: 'current', definition: 'Flow of electricity'},
+                    {word: 'battery', definition: 'Energy storage'},
+                    {word: 'power', definition: 'Energy rate'},
+                    {word: 'nanotech', definition: 'Molecular engineering'},
+                    {word: 'biotech', definition: 'Biological technology'},
+                    {word: 'aerospace', definition: 'Air and space'},
+                    {word: 'rocket', definition: 'Space vehicle'},
+                    {word: 'satellite', definition: 'Orbiting object'},
+                    {word: 'gravitywave', definition: 'Space-time ripple'},
+                    {word: 'darkmatter', definition: 'Invisible mass'},
+                    {word: 'singularity', definition: 'Infinite density point'},
+                    {word: 'supernova', definition: 'Exploding star'},
+                    {word: 'cosmos', definition: 'The universe'},
+                    {word: 'stringtheory', definition: 'Physics framework'},
+                    {word: 'chaos', definition: 'Disorder'},
+                    {word: 'thermodynamics', definition: 'Heat energy study'},
+                    {word: 'entropy', definition: 'Disorder measure'},
+                    {word: 'inertia', definition: 'Resistance to change'},
+                    {word: 'momentum', definition: 'Mass in motion'},
+                    {word: 'velocity', definition: 'Speed with direction'},
+                    {word: 'acceleration', definition: 'Rate of velocity change'},
+                    {word: 'density', definition: 'Mass per volume'},
+                    {word: 'pressure', definition: 'Force per area'},
+                    {word: 'buoyancy', definition: 'Upward fluid force'},
+                    {word: 'reaction', definition: 'Chemical change'},
+                    {word: 'compound', definition: 'Chemical combination'},
+                    {word: 'element', definition: 'Pure substance'},
+                    {word: 'solution', definition: 'Homogeneous mixture'},
+                    {word: 'mixture', definition: 'Combined substances'},
+                    {word: 'pH', definition: 'Acidity measure'},
+                    {word: 'oxidation', definition: 'Electron loss'},
+                    {word: 'crystal', definition: 'Ordered solid'},
+                    {word: 'magnet', definition: 'Attractive object'},
+                    {word: 'sensor', definition: 'Detection device'},
+                    {word: 'android', definition: 'Humanoid robot'},
+                    {word: 'AI', definition: 'Artificial intelligence'},
+                    {word: 'neuralnet', definition: 'Brain-inspired computing'},
+                    {word: 'turbine', definition: 'Rotary engine'},
+                    {word: 'engine', definition: 'Machine converting energy'},
+                    {word: 'vacuumtube', definition: 'Early electronic component'},
+                    {word: 'semiconductor', definition: 'Partial conductor'}
+                ]
+            }
+        };
+
+        let currentWord = '';
+        let currentDefinition = '';
+        let guessedLetters = [];
+        let incorrectGuesses = 0;
+        let maxGuesses = 7;
+        let gameOver = false;
+        let currentDifficulty = 'easy';
+        let currentCategory = '';
+        let hintsLeft = 3;
+        let soundEnabled = true;
+
+        function initGame() {
+            createKeyboard();
+            setupDifficultyButtons();
+            newGame();
+        }
+
+        function createKeyboard() {
+            const keyboard = document.getElementById('keyboard');
+            const letters = 'QWERTYUIOPASDFGHJKLZXCVBNM';
+            keyboard.innerHTML = '';
+            
+            for (let letter of letters) {
+                const key = document.createElement('button');
+                key.className = 'key';
+                key.textContent = letter;
+                key.onclick = () => guessLetter(letter.toLowerCase());
+                keyboard.appendChild(key);
+            }
+        }
+
+        function setupDifficultyButtons() {
+            document.querySelectorAll('.diff-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.querySelectorAll('.diff-btn').forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    currentDifficulty = btn.dataset.difficulty;
+                    newGame();
+                });
+            });
+        }
+
+        function selectRandomWord() {
+            const categories = Object.keys(wordBanks[currentDifficulty]);
+            currentCategory = categories[Math.floor(Math.random() * categories.length)];
+            const words = wordBanks[currentDifficulty][currentCategory];
+            const randomWordObj = words[Math.floor(Math.random() * words.length)];
+            currentWord = randomWordObj.word;
+            currentDefinition = randomWordObj.definition;
+            document.getElementById('definitionTag').textContent = currentDefinition;
+        }
+
+        function newGame() {
+            selectRandomWord();
+            guessedLetters = [];
+            incorrectGuesses = 0;
+            gameOver = false;
+            hintsLeft = 3;
+            
+            updateDisplay();
+            resetKeyboard();
+            updateExecution();
+            document.getElementById('messageBar').textContent = '';
+            document.getElementById('messageBar').className = 'message-bar';
+            
+            document.getElementById('categoryTag').textContent = 
+                `Category: ${currentCategory.charAt(0).toUpperCase() + currentCategory.slice(1)}`;
+            document.getElementById('hintBtn').textContent = `Hint (${hintsLeft})`;
+        }
+
+        function updateDisplay() {
+            const display = currentWord
+                .split('')
+                .map(letter => guessedLetters.includes(letter) ? letter.toUpperCase() : '_')
+                .join(' ');
+            document.getElementById('wordDisplay').textContent = display;
+            
+            const wrongLetters = guessedLetters.filter(letter => !currentWord.includes(letter));
+            document.getElementById('wrongLetters').textContent = 
+                wrongLetters.length > 0 ? wrongLetters.join(' ').toUpperCase() : '—';
+            
+            document.getElementById('wrongCount').textContent = incorrectGuesses;
+            document.getElementById('remainingCount').textContent = maxGuesses - incorrectGuesses;
+        }
+
+        function updateExecution() {
+            const executionArt = document.getElementById('executionArt');
+            executionArt.textContent = executionStages[incorrectGuesses];
+            
+            if (incorrectGuesses >= maxGuesses) {
+                executionArt.classList.add('glitch');
+            } else {
+                executionArt.classList.remove('glitch');
+            }
+        }
+
+        function guessLetter(letter) {
+            if (gameOver || guessedLetters.includes(letter)) return;
+            
+            guessedLetters.push(letter);
+            const key = [...document.querySelectorAll('.key')].find(k => k.textContent.toLowerCase() === letter);
+            key.classList.add('used');
+            
+            if (currentWord.includes(letter)) {
+                key.classList.add('correct');
+                playSound('correct');
+            } else {
+                key.classList.add('incorrect');
+                incorrectGuesses++;
+                playSound('incorrect');
+            }
+            
+            updateDisplay();
+            updateExecution();
+            checkGameEnd();
+        }
+
+        function checkGameEnd() {
+            const wordGuessed = currentWord.split('').every(letter => guessedLetters.includes(letter));
+            
+            if (wordGuessed) {
+                gameOver = true;
+                document.getElementById('messageBar').textContent = 'VICTORY: WORD DECODED SUCCESSFULLY';
+                document.getElementById('messageBar').className = 'message-bar win-message';
+                playSound('win');
+            } else if (incorrectGuesses >= maxGuesses) {
+                gameOver = true;
+                document.getElementById('messageBar').textContent = 
+                    `EXECUTION COMPLETE: WORD WAS "${currentWord.toUpperCase()}"`;
+                document.getElementById('messageBar').className = 'message-bar lose-message';
+                playSound('lose');
+            }
+        }
+
+        function resetKeyboard() {
+            document.querySelectorAll('.key').forEach(key => {
+                key.className = 'key';
+            });
+        }
+
+        function getHint() {
+            if (hintsLeft > 0 && !gameOver) {
+                const unguessedLetters = currentWord.split('').filter(letter => !guessedLetters.includes(letter));
+                if (unguessedLetters.length > 0) {
+                    const hintLetter = unguessedLetters[Math.floor(Math.random() * unguessedLetters.length)];
+                    guessLetter(hintLetter);
+                    hintsLeft--;
+                    document.getElementById('hintBtn').textContent = `Hint (${hintsLeft})`;
+                }
+            }
+        }
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            document.getElementById('soundBtn').textContent = `Sound: ${soundEnabled ? 'On' : 'Off'}`;
+        }
+
+        function playSound(type) {
+            if (!soundEnabled) return;
+            
+            const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            const oscillator = audioContext.createOscillator();
+            const gainNode = audioContext.createGain();
+            
+            oscillator.connect(gainNode);
+            gainNode.connect(audioContext.destination);
+            
+            let frequency, waveType, duration;
+            switch(type) {
+                case 'correct': 
+                    frequency = 800; 
+                    waveType = 'square';
+                    duration = 0.3;
+                    break;
+                case 'incorrect': 
+                    frequency = 200; 
+                    waveType = 'sawtooth';
+                    duration = 0.3;
+                    break;
+                case 'win': 
+                    frequency = 1000; 
+                    waveType = 'sine';
+                    duration = 0.3;
+                    break;
+                case 'lose': 
+                    // Beheading sound effect - sharp cutting sound followed by thud
+                    frequency = 150; 
+                    waveType = 'sawtooth';
+                    duration = 0.8;
+                    
+                    // Create additional oscillator for the "thud" effect
+                    const thudOsc = audioContext.createOscillator();
+                    const thudGain = audioContext.createGain();
+                    thudOsc.connect(thudGain);
+                    thudGain.connect(audioContext.destination);
+                    
+                    thudOsc.frequency.value = 60;
+                    thudOsc.type = 'square';
+                    
+                    // Sharp cutting sound first
+                    gainNode.gain.setValueAtTime(0.08, audioContext.currentTime);
+                    gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.4);
+                    
+                    // Thud sound after delay
+                    thudGain.gain.setValueAtTime(0, audioContext.currentTime);
+                    thudGain.gain.setValueAtTime(0.1, audioContext.currentTime + 0.4);
+                    thudGain.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.8);
+                    
+                    thudOsc.start(audioContext.currentTime + 0.4);
+                    thudOsc.stop(audioContext.currentTime + 0.8);
+                    break;
+            }
+            
+            oscillator.frequency.value = frequency;
+            oscillator.type = waveType;
+            
+            if (type !== 'lose') {
+                gainNode.gain.setValueAtTime(0.05, audioContext.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + duration);
+            }
+            
+            oscillator.start(audioContext.currentTime);
+            oscillator.stop(audioContext.currentTime + duration);
+        }
+
+        // Start game function
+        function startGame() {
+            document.getElementById('startScreen').style.display = 'none';
+            document.getElementById('gameContainer').style.display = 'block';
+            initGame();
+        }
+
+        // Initialize start button
+        document.getElementById('startBtn').addEventListener('click', startGame);
+
+        // Keyboard support
+        document.addEventListener('keydown', (e) => {
+            const letter = e.key.toLowerCase();
+            if (letter >= 'a' && letter <= 'z') {
+                guessLetter(letter);
+            }
+        });
+    </script>
+</body>
+</html>
